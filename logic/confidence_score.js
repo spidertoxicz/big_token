@@ -1,27 +1,49 @@
 export function computeConfidence(S) {
   let score = 0;
 
-  const liq = S.liquidation?.value || 0;
-  const hardness = S.liquidation?.hardness || 1;
-  const funding = Math.abs(S.funding || 0);
-  const oi = S.oi || 0;
+  // Guard
+  if (!S.price || !S.oi || S.funding === undefined) {
+    return 0;
+  }
 
-  // ===== 1. Liquidation money =====
-  if (liq > 500_000_000) score += 0.4;
-  else if (liq > 200_000_000) score += 0.25;
-  else if (liq > 80_000_000) score += 0.1;
+  const oiDelta = S.oiDelta || 0;
+  const funding = S.funding || 0;
+  const priceChange = S.priceChange || 0;
 
-  // ===== 2. Soft liquidity =====
-  if (hardness < 0.3) score += 0.25;
-  else if (hardness < 0.6) score += 0.15;
+  /*
+   1️⃣ OI DELTA (MAX 0.4)
+   Big token = OI adalah raja
+  */
+  const absOi = Math.abs(oiDelta);
 
-  // ===== 3. Funding pressure =====
-  if (funding > 0.015) score += 0.2;
-  else if (funding > 0.008) score += 0.1;
+  if (absOi > 0.10) score += 0.4;
+  else if (absOi > 0.07) score += 0.3;
+  else if (absOi > 0.04) score += 0.2;
+  else if (absOi > 0.02) score += 0.1;
 
-  // ===== 4. OI confirmation =====
-  if (oi > 1_000_000_000) score += 0.15;
-  else if (oi > 500_000_000) score += 0.08;
+  /*
+   2️⃣ FUNDING BIAS (MAX 0.35)
+   Funding ekstrim = tekanan satu sisi
+  */
+  const absFunding = Math.abs(funding);
 
-  return Math.min(1, Math.max(0, score));
+  if (absFunding > 0.001) score += 0.35;
+  else if (absFunding > 0.0007) score += 0.25;
+  else if (absFunding > 0.0004) score += 0.15;
+  else if (absFunding > 0.0002) score += 0.1;
+
+  /*
+   3️⃣ PRICE REACTION (MAX 0.25)
+   OI naik tapi harga stagnan = tekanan
+  */
+  const absPrice = Math.abs(priceChange);
+
+  if (absPrice < 0.002 && absOi > 0.05) score += 0.25;
+  else if (absPrice < 0.004 && absOi > 0.03) score += 0.15;
+  else if (absPrice < 0.006) score += 0.05;
+
+  // Clamp biar rapi
+  if (score > 1) score = 1;
+
+  return Number(score.toFixed(2));
 }
