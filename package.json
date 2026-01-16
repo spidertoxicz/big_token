@@ -1,0 +1,9 @@
+{
+  "name": "bigtoken",
+  "type": "module",
+  "version": "1.0.0",
+  "main": "index.live.js",
+  "scripts": {
+    "start": "node index.live.js"
+  }
+}

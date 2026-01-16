@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>TC Liquidation War Room</title>
+<style>
+body { background:#0b0e11; color:#0f0; font-family: monospace; }
+.row { padding:8px; border-bottom:1px solid #333; }
+</style>
+</head>
+<body>
+<h2>🔥 Trading Competition Liquidation Radar</h2>
+<div id="data"></div>
+
+<script>
+async function load(){
+  const res = await fetch("/state");
+  const data = await res.json();
+
+  const rows = Object.entries(data)
+    .sort((a,b)=>b[1].harvest - a[1].harvest)
+    .map(([s,d])=>`
+      <div class="row">
+      <b>${s}</b>
+      | Price ${d.price}
+      | State ${d.state}
+      | Liq $${d.liq}
+      | Harvest $${d.harvest}
+      | Hard ${d.hardness}
+      | Conf ${d.confidence}
+      </div>
+    `).join("");
+
+  document.getElementById("data").innerHTML = rows;
+}
+setInterval(load,1000);
+</script>
+</body>
+</html>
